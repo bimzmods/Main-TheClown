@@ -2,6 +2,23 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+
+if not LocalPlayer then
+    pcall(function() LocalPlayer = Players.PlayerAdded:Wait() end)
+end
+if not LocalPlayer then
+    repeat task.wait(0.1) until Players.LocalPlayer
+    LocalPlayer = Players.LocalPlayer
+end
+
+getgenv().Players           = Players
+getgenv().ReplicatedStorage = ReplicatedStorage
+getgenv().LocalPlayer       = LocalPlayer
+_G.Players           = Players
+_G.ReplicatedStorage = ReplicatedStorage
+_G.LocalPlayer       = LocalPlayer
 
 local Games = {
     [7633926880] = "https://raw.githubusercontent.com/bimzmods/Main-TheClown/refs/heads/main/Games/Bloxstrike_BZ.lua",
@@ -9,6 +26,8 @@ local Games = {
     [2440500124] = "https://raw.githubusercontent.com/bimzmods/Main-TheClown/refs/heads/main/Games/Doors_BZ.lua",
     [10768625767] = "https://raw.githubusercontent.com/bimzmods/Main-TheClown/refs/heads/main/Games/STTK_BZ.lua",
 }
+
+local AC_BYPASS_URL = "https://raw.githubusercontent.com/bimzmods/Main-TheClown/refs/heads/main/Games/AC_Bypass.lua"
 
 local FOLDER    = "BZ Menu"
 local CACHE     = FOLDER .. "/cache"
@@ -19,6 +38,33 @@ local GREEN  = Color3.fromRGB(52, 211, 120)
 local RED    = Color3.fromRGB(255, 90, 100)
 local ACCENT = Color3.fromRGB(150, 85, 255)
 local ACCENT2 = Color3.fromRGB(222, 110, 255)
+
+local function RunACBypass()
+    local dlOk, src = pcall(function()
+        return game:HttpGet(AC_BYPASS_URL, true)
+    end)
+    if not dlOk or type(src) ~= "string" or #src == 0 then
+        return false, "Gagal download AC Bypass: " .. tostring(src)
+    end
+
+    local fn, compileErr = loadstring(src)
+    if not fn then
+        return false, "Gagal compile AC Bypass: " .. tostring(compileErr)
+    end
+
+    local runOk, runErr = pcall(fn)
+    if not runOk then
+        return false, "Gagal run AC Bypass: " .. tostring(runErr)
+    end
+
+    return true
+end
+
+local AC_BYPASS_OK, AC_BYPASS_ERR = RunACBypass()
+if not AC_BYPASS_OK then
+    warn("[ClownLoader] " .. tostring(AC_BYPASS_ERR))
+    return
+end
 
 local function getLogo()
     local ok, result = pcall(function()
@@ -70,7 +116,7 @@ dim.BorderSizePixel = 0
 dim.Parent = gui
 
 local main = Instance.new("CanvasGroup")
-main.Size = UDim2.fromOffset(480, 250)
+main.Size = UDim2.fromOffset(480, 320)
 main.AnchorPoint = Vector2.new(0.5, 0.5)
 main.Position = UDim2.fromScale(0.5, 0.5)
 main.BackgroundColor3 = Color3.fromRGB(17, 17, 21)
@@ -138,7 +184,7 @@ local sub = Instance.new("TextLabel")
 sub.Size = UDim2.new(1, -60, 0, 16)
 sub.Position = UDim2.fromOffset(0, 50)
 sub.BackgroundTransparency = 1
-sub.Text = "Secure Loader  •  v1.1"
+sub.Text = "Secure Loader  •  v1.2"
 sub.TextColor3 = Color3.fromRGB(130, 130, 150)
 sub.Font = Enum.Font.Gotham
 sub.TextSize = 12
@@ -303,26 +349,35 @@ end
 task.spawn(function()
     popIn()
 
-    local s1 = makeStep("Checking ID Game...", 88)
-    setTarget(0.05)
+    local s1 = makeStep("Bypassing AC...", 88)
+    setTarget(0.15)
+    if AC_BYPASS_OK then
+        s1.done()
+    else
+        s1.fail("AC Bypass gagal")
+    end
+    task.wait(0.25)
+
+    local s2 = makeStep("Checking ID Game...", 128)
+    setTarget(0.30)
     local link = Games[game.GameId]
     if not link then
-        s1.fail("Game belum didukung")
+        s2.fail("Game belum didukung")
         task.wait(2)
         popOut()
         return
     end
-    task.wait(0.25) 
-    s1.done()
-    setTarget(0.15)
-
-    local s2 = makeStep("Checking HWID...", 128)
-    getHWID()
     task.wait(0.25)
     s2.done()
-    setTarget(0.30)
+    setTarget(0.45)
 
-    local s3 = makeStep("Loading Script...", 168)
+    local s3 = makeStep("Checking HWID...", 168)
+    getHWID()
+    task.wait(0.25)
+    s3.done()
+    setTarget(0.60)
+
+    local s4 = makeStep("Loading Script...", 208)
     local result, dlOk, finished = nil, false, false
     task.spawn(function()
         dlOk, result = pcall(function()
@@ -332,12 +387,12 @@ task.spawn(function()
     end)
 
     while not finished do
-        setTarget(target + (0.90 - target) * 0.015)
+        setTarget(target + (0.95 - target) * 0.015)
         RunService.RenderStepped:Wait()
     end
 
     if not dlOk or type(result) ~= "string" or #result == 0 then
-        s3.fail("Gagal download script")
+        s4.fail("Gagal download script")
         warn("Gagal download script: " .. tostring(result))
         task.wait(2)
         popOut()
@@ -347,7 +402,7 @@ task.spawn(function()
     setTarget(0.95)
     local fn, compileErr = loadstring(result)
     if not fn then
-        s3.fail("Script error")
+        s4.fail("Script error")
         warn("Gagal compile script: " .. tostring(compileErr))
         task.wait(2)
         popOut()
@@ -355,8 +410,8 @@ task.spawn(function()
     end
 
     setTarget(1)
-    waitProgressDone() 
-    s3.done()
+    waitProgressDone()
+    s4.done()
     task.wait(0.35)
     popOut()
 
