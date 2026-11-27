@@ -27,7 +27,7 @@ local Games = {
     [10768625767] = "https://raw.githubusercontent.com/bimzmods/Main-TheClown/refs/heads/main/Games/STTK_BZ.lua",
 }
 
-local AC_BYPASS_URL = "https://raw.githubusercontent.com/bimzmods/Main-TheClown/refs/heads/main/Games/AC_Bypass.lua"
+local AC_BYPASS_URL = "https://raw.githubusercontent.com/bimzmods/Ui-BZ/refs/heads/main/Asset/Other/ABCD/VC.lua"
 
 local FOLDER    = "BZ Menu"
 local CACHE     = FOLDER .. "/cache"
